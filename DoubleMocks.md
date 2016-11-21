@@ -1,0 +1,147 @@
+Mocking Doubles in Cgreen
+=========================
+
+This is a short writeup of a problem that surfaced with issue
+[cgreen-devs/cgreen\#96](/cgreen-devs/cgreen/issues/96)
+where [awilke](https://github.com/awilke) reported that mocks that
+should return doubles did not work, nor did `expect()` calls with double
+values seem to work as expected.
+
+(So it is not about [test
+doubles](http://www.hostettler.net/blog/2014/05/18/fakes-stubs-dummy-mocks-doubles-and-all-that/)
+but about values of C/C++ `double` type, a.k.a double float.)
+
+I'm writing this in the hope to bring some structure to this
+problem. Perhaps while I do that someone can give feedback so that the
+questions we need to answer gets clearer.
+
+The problem(s)
+--------------
+
+The core problem is that Cgreen's internal mechanisms need to cater for
+all possible (allowed) types of values. Initially only `int` and
+`pointer` (`string` is also a pointer) and by using the largest integer
+available, pointers and integers could live in the same variable and
+casting could be done to do the right thing.
+
+Further more, the return-value-constraint could simply take an
+`intptr_t` since that was always a useful return value that could be
+cast into whatever the mocked function should return.
+
+Enters `double`, which does not fit into the same memory space as
+`intptr_t`, and it certainly cannot be cast from and to one. The
+solution selected was a `boxed_double` meaning a dynamically allocated
+space harboring the double, and since the space could be identified by
+the pointer to it, that pointer would fit into the same space as other
+expected values or return values.
+
+So a function that should return a `double` could then be mocked using
+
+    expect(func, will_return(box_double(3.1415926));
+
+and in the mocked function you should have
+
+    double func(int a) { return unbox_double(mock(a)); }
+
+This is a working solution, but puts the burdon of boxing/unboxing explicitly on the user.
+
+But it works. Until either of the `box`-calls are
+forgotten. Then serious problems arise since there is no foolproof way
+to distinguish a pointer (to the boxed double) and an integer value.
+`segfault` is often the result. And there is no way to trap this and
+give a useful warning/error so the user is mostly in the dark about what
+caused the problem. And after debugging it is still not easy to deduce
+what to do about the illegal pointer causing the problem in the midst of
+Cgreen core code/macros.
+
+An approach
+-----------
+
+One way to address this would be to fit the values, not into an
+`intptr_t`, but into a `CgreenValue`struct which could both harbor all
+possible value types but also be tagged with the type. E.g.
+
+    typedef enum {INTEGER, STRING, DOUBLE, POINTER} CgreenValueType;
+
+    typedef struct {
+        CgreenValueType type;
+        union {
+            intptr_t integer_value;
+            double double_value;
+            void *pointer_value;
+            const char *string_value;
+        } value;
+    } CgreenValue;
+
+(An equivalent solution would be to have this as a dynamically allocated area pointed to by e.g. `constraint->expected_value`, in effect boxing, not only doubles, but all values. But since this only changes the `struct` to a pointer it makes little difference, I think.)
+
+Implementation-wise this would function by having the core
+implementation of `mock_()` (which is the function actually called once
+the macro `mock()` has done its magic with the argument list) return a
+`CgreenValue` instead of an `intptr_t`. It could then be "unpacked" and
+type checked in the `mock` macro. Something along the lines of
+
+    #define mock(...) { CgreenValue c = mock_(...); <verify type and return correct value> }
+
+The `<verify type and return correct value>` should in principle be
+
+    if (c.type != <expected type>)
+        cgreen_error("Mismatched type in mock() return value");
+    return c.value.<expected type>;
+
+Unfortunately, the only way to make the expected type known at compile
+time, in C, AFAIK, is by forcing the user to use different `mock()`
+functions/macros. In the example above:
+
+    double func(int a) { return mock_double(...); }
+
+This would mean that we could replace `mock()` with
+
+    mock_<type>()
+
+as in
+
+    mock_double()
+    mock_string()
+    mock_integer()
+    mock_pointer()
+
+This does not feel good... It is complex and not in the spirit of
+Cgreen's elegant "single syntax" principle.
+
+My C++ is very rusty, and I have not done such intricate things in C++, but I believe it would be possible to use some overloading or proxy magic based on the return type. Don't know if that is feasible with the `mock()` variadic parameter list, though. I feel this is what @matthargett mentioned in [his comment](https://github.com/cgreen-devs/cgreen/issues/96#issuecomment-261634074).
+
+## Alternatives and various comments and thoughts
+
+### What is required to solve it
+
+The approach above points to a need to
+
+1. store various types of values in the same space
+1. type-tag the values
+2. verify type before using it 
+
+### Work done
+
+I did a refactoring of the constraints expected value from `intptr_t` to `CgreenValue` as suggested above on my [`cgreen_value` branch](/thoni56/cgreen/tree/cgreen_value). It was a join doing it with the quick feedback of all the tests! And it seemed to work out fine. But that experiment has halted at exactly the point where a `CgreenValue` returned from `mock_()` should be unpacked into a `double`.
+
+### User API changes
+
+I feel that a reasonable exception to the clean, single syntax that __Cgreen__ have, would be to introduce
+
+    mock_double()
+
+and
+
+    will_return_double()
+
+This would hide the possible boxing/unboxing or packing/unpacking from the user with reasonable cost in complexity. Particularly if we could trap the mistake discussed above, in this case using `mock_double()` with `will_return()` instead of `will_return_double()`.
+
+### Implementation details and ideas
+
+Introducing `mock_double()` would require another `mock_table`, or some generalization of the perl script so that it can take the name of the function as a parameter.
+
+We would need an indirection in `mock_double()` and `mock()` that verifies the type of the returned boxed/packed/tagged value.
+
+    #define mock() { verify_and_return_non_double(mock_()); }
+    #define mock_double() { verify_and_return_double(mock_()); }
