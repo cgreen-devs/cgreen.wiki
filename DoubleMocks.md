@@ -109,7 +109,7 @@ as in
 This does not feel good... It is complex and not in the spirit of
 Cgreen's elegant "single syntax" principle.
 
-My C++ is very rusty, and I have not done such intricate things in C++, but I believe it would be possible to use some overloading or proxy magic based on the return type. Don't know if that is feasible with the `mock()` variadic parameter list, though. I feel this is what @matthargett mentioned in [his comment](https://github.com/cgreen-devs/cgreen/issues/96#issuecomment-261634074).
+My C++ is very rusty, and I have not done such intricate things in C++, but I believe it would be possible to use some overloading or proxy magic based on the return type. Don't know if that is feasible with the `mock()` variadic parameter list, though. I suspect this is what @matthargett mentioned in [his comment](https://github.com/cgreen-devs/cgreen/issues/96#issuecomment-261634074).
 
 ## Alternatives and various comments and thoughts
 
