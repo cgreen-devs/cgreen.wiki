@@ -123,7 +123,7 @@ The approach above points to a need to
 
 ### Work done
 
-I did a refactoring of the constraints expected value from `intptr_t` to `CgreenValue` as suggested above on my [`cgreen_value` branch](/thoni56/cgreen/tree/cgreen_value). It was a join doing it with the quick feedback of all the tests! And it seemed to work out fine. But that experiment has halted at exactly the point where a `CgreenValue` returned from `mock_()` should be unpacked into a `double`.
+I did a refactoring of the constraints expected value from `intptr_t` to `CgreenValue` as suggested above on my [`cgreen_value` branch](/thoni56/cgreen/tree/cgreen_value). It was pure joy to do it with the quick feedback of all the tests! And it seemed to work out fine. But that experiment has halted at exactly at the point where a `CgreenValue` returned from `mock_()` should be unpacked into a `double`.
 
 ### User API changes
 
