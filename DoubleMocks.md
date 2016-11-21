@@ -43,7 +43,7 @@ and in the mocked function you should have
 
     double func(int a) { return unbox_double(mock(a)); }
 
-This is a working solution, but puts the burdon of boxing/unboxing explicitly on the user.
+This puts the burdon of boxing/unboxing explicitly on the user.
 
 But it works. Until either of the `box`-calls are
 forgotten. Then serious problems arise since there is no foolproof way
