@@ -54,6 +54,8 @@ caused the problem. And after debugging it is still not easy to deduce
 what to do about the illegal pointer causing the problem in the midst of
 Cgreen core code/macros.
 
+In addition there is a problem with `mock()` in the respect that arguments are also assumed to fit into `intptr_t`. This creates an additional problem when passing `double` as an argument. If we are following the same line of thought, then a user should, if possible, be protected against the packing/boxing of doubles. However, this seems completely impossible to me. So, a solution should, if possible take the same route for `mock()` arguments, `mock()` return values and expected values. The current "user is responsible for boxing/unboxing" strategy is, in a way, consistent in this respect.
+
 An approach
 -----------
 
@@ -157,3 +159,9 @@ We would need an indirection in `mock_double()` and `mock()` that verifies the t
 
     #define mock() { verify_and_return_non_double(mock_()); }
     #define mock_double() { verify_and_return_double(mock_()); }
+
+## An alternative approach
+
+An alternative might possibly still be to continue using the "user is responsible for boxing/unboxing" strategy, if it was possible to catch user mistakes, give good error messages, and, above all, not crash.
+
+A prerequisite to this strategy is a design that can distinguish between a pointer to `BoxedDouble` and `intptr_t`.
