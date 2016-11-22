@@ -57,8 +57,32 @@ Cgreen core code/macros.
 An approach
 -----------
 
+From the user perspective it would seem natural that __Cgreen__ would be able to return double values from `mock()` and to handle any problems with storing values and verifying their types under the hood.
+
+Unfortunately that is not possible for a number of reasons, C's type conversion system for one. One suggestion would then be that the C language user of __Cgreen__ would need to explicitly express his/her intent for using doubles. (As, in fact, it already is with the explicit boxing/unboxing.)
+
+With that in mind a possible introduction of
+
+    mock_double()
+
+and
+
+    will_return_double()
+
+would, in my mind, be a reasonable exception to the clean, single syntax that __Cgreen__ have.
+
+This would hide the possible boxing/unboxing or packing/unpacking from the user with reasonable cost in complexity. Particularly if we could trap the mistake discussed above, in this case using `mock_double()` with `will_return()` instead of `will_return_double()`.
+
+Apart from the possible possibility to trap user level errors when it comes to using the __Cgreen__ API, it would also let the C compiler catch and point to the use of the wrong mock-function/macro:
+
+    double func(int a) { return mock(a); }
+
+Would indicate that `mock()` does not return doubles. The compiler already does that today, but then the user would possibly look into the documentation and probably find `mock_double()`. And vice versa, of course.
+
+## Implementation discussion
+
 One way to address this would be to fit the values, not into an
-`intptr_t`, but into a `CgreenValue`struct which could both harbor all
+`intptr_t`, but into a `CgreenValue`struct which could both harbour all
 possible value types but also be tagged with the type. E.g.
 
     typedef enum {INTEGER, STRING, DOUBLE, POINTER} CgreenValueType;
@@ -107,7 +131,7 @@ as in
     mock_pointer()
 
 This does not feel good... It is complex and not in the spirit of
-Cgreen's elegant "single syntax" principle.
+Cgreen's elegant "single syntax" principle. So the suggestion above, to only introduce `mock_double()` seems like a reasonable trade-off.
 
 My C++ is very rusty, and I have not done such intricate things in C++, but I believe it would be possible to use some overloading or proxy magic based on the return type. Don't know if that is feasible with the `mock()` variadic parameter list, though. I suspect this is what @matthargett mentioned in [his comment](https://github.com/cgreen-devs/cgreen/issues/96#issuecomment-261634074).
 
@@ -124,18 +148,6 @@ The approach above points to a need to
 ### Work done
 
 I did a refactoring of the constraints expected value from `intptr_t` to `CgreenValue` as suggested above on my [`cgreen_value` branch](/thoni56/cgreen/tree/cgreen_value). It was pure joy to do it with the quick feedback of all the tests! And it seemed to work out fine. But that experiment has halted at exactly at the point where a `CgreenValue` returned from `mock_()` should be unpacked into a `double`.
-
-### User API changes
-
-I feel that a reasonable exception to the clean, single syntax that __Cgreen__ have, would be to introduce
-
-    mock_double()
-
-and
-
-    will_return_double()
-
-This would hide the possible boxing/unboxing or packing/unpacking from the user with reasonable cost in complexity. Particularly if we could trap the mistake discussed above, in this case using `mock_double()` with `will_return()` instead of `will_return_double()`.
 
 ### Implementation details and ideas
 
