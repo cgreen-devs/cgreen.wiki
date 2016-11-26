@@ -75,7 +75,7 @@ and
 
     will_return_double()
 
-would, in my mind, be a reasonable exception to the clean, single syntax that __Cgreen__ have.
+would, in my mind, be a reasonable exception to the clean, single syntax that __Cgreen__ have. (And we already have `assert_that_double()`).
 
 An advantage this has over the explicit "user boxing/unboxing" is that it could possibly also package a "type check" with reasonable cost in complexity. This would be valuable if we could trap the mistake discussed above, in this case using `mock_double()` with `will_return()` instead of `will_return_double()` and vice versa.
 
