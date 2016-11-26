@@ -80,12 +80,6 @@ would, in my mind, be a reasonable exception to the clean, single syntax that __
 
 An advantage this has over the explicit "user boxing/unboxing" is that it could possibly also package a "type check" with reasonable cost in complexity. This would be valuable if we could trap the mistake discussed above, in this case using `mock_double()` with `will_return()` instead of `will_return_double()` and vice versa.
 
-Apart from the possible possibility to trap user level errors when it comes to using the __Cgreen__ API, it would also let the C compiler catch and point to the use of the wrong mock-function/macro:
-
-    double func(int a) { return mock(a); }
-
-Would indicate that `mock()` does not return doubles. The compiler already does that today, but then the user would possibly look into the documentation and probably find `mock_double()`. And vice versa, of course.
-
 ## Implementation discussion
 
 One way to address this would be to fit the values, not into an
