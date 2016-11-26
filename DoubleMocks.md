@@ -20,7 +20,7 @@ The problem(s)
 
 The core problem is that Cgreen's internal mechanisms need to cater for
 all possible (allowed) types of values. Initially only `int` and
-`pointer` (`string` is also a pointer) and by using the largest integer
+`pointer` (`string` is also a pointer) was supported and by using the largest integer
 available, pointers and integers could live in the same variable and
 casting could be done to do the right thing.
 
@@ -46,15 +46,19 @@ and in the mocked function you should have
 This puts the burdon of boxing/unboxing explicitly on the user.
 
 But it works. Until either of the `box`-calls are
-forgotten. Then serious problems arise since there is no foolproof way
-to distinguish a pointer (to the boxed double) and an integer value.
+forgotten. Then serious problems arise since as there is no foolproof way
+to distinguish a pointer (to the boxed double) from an integer value.
 `segfault` is often the result. And there is no way to trap this and
 give a useful warning/error so the user is mostly in the dark about what
 caused the problem. And after debugging it is still not easy to deduce
 what to do about the illegal pointer causing the problem in the midst of
 Cgreen core code/macros.
 
-In addition there is a problem with `mock()` in the respect that arguments are also assumed to fit into `intptr_t`. This creates an additional problem when passing `double` as an argument. If we are following the same line of thought, then a user should, if possible, be protected against the packing/boxing of doubles. However, this seems completely impossible to me. So, a solution should, if possible take the same route for `mock()` arguments, `mock()` return values and expected values. The current "user is responsible for boxing/unboxing" strategy is, in a way, consistent in this respect.
+In addition there is a problem with `mock()` in the respect that arguments are also assumed to fit into `intptr_t`. This creates an additional problem when passing `double` as an argument. If we are following the same line of thought, then a user should, if possible, be protected against the packing/boxing of doubles.
+
+However, this seems to me to be completely impossible. So, a solution should, if possible take the same route for `mock()` arguments, `mock()` return values and expected values. The current "user is responsible for boxing/unboxing" strategy is, in a way, consistent in this respect.
+
+Again, a primary goal should be to protect the user from serious problems when forgetting this.
 
 An approach
 -----------
@@ -73,7 +77,7 @@ and
 
 would, in my mind, be a reasonable exception to the clean, single syntax that __Cgreen__ have.
 
-This would hide the possible boxing/unboxing or packing/unpacking from the user with reasonable cost in complexity. Particularly if we could trap the mistake discussed above, in this case using `mock_double()` with `will_return()` instead of `will_return_double()`.
+An advantage this has over the explicit "user boxing/unboxing" is that it could possibly also package a "type check" with reasonable cost in complexity. This would be valuable if we could trap the mistake discussed above, in this case using `mock_double()` with `will_return()` instead of `will_return_double()` and vice versa.
 
 Apart from the possible possibility to trap user level errors when it comes to using the __Cgreen__ API, it would also let the C compiler catch and point to the use of the wrong mock-function/macro:
 
@@ -132,7 +136,7 @@ as in
     mock_integer()
     mock_pointer()
 
-This does not feel good... It is complex and not in the spirit of
+This does not feel particularly good... It is complex and not in the spirit of
 Cgreen's elegant "single syntax" principle. So the suggestion above, to only introduce `mock_double()` seems like a reasonable trade-off.
 
 My C++ is very rusty, and I have not done such intricate things in C++, but I believe it would be possible to use some overloading or proxy magic based on the return type. Don't know if that is feasible with the `mock()` variadic parameter list, though. I suspect this is what @matthargett mentioned in [his comment](https://github.com/cgreen-devs/cgreen/issues/96#issuecomment-261634074).
