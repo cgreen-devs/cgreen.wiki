@@ -1,5 +1,4 @@
-Mocking Doubles in Cgreen
-=========================
+# Mocking Doubles in Cgreen
 
 This is a short writeup of a problem that surfaced with issue
 [cgreen-devs/cgreen\#96](/cgreen-devs/cgreen/issues/96)
@@ -15,8 +14,7 @@ I'm writing this in the hope to bring some structure to this
 problem. Perhaps while I do that someone can give feedback so that the
 questions we need to answer gets clearer.
 
-The problem(s)
---------------
+## The problem(s)
 
 The core problem is that Cgreen's internal mechanisms need to cater for
 all possible (allowed) types of values. Initially only `int` and
@@ -34,6 +32,8 @@ solution selected was a `boxed_double` meaning a dynamically allocated
 space harboring the double, and since the space could be identified by
 the pointer to it, that pointer would fit into the same space as other
 expected values or return values.
+
+### Mocks returning `double`
 
 So a function that should return a `double` could then be mocked using
 
@@ -54,14 +54,15 @@ caused the problem. And after debugging it is still not easy to deduce
 what to do about the illegal pointer causing the problem in the midst of
 Cgreen core code/macros.
 
+### `Double` arguments to mocks
+
 In addition there is a problem with `mock()` in the respect that arguments are also assumed to fit into `intptr_t`. This creates an additional problem when passing `double` as an argument. If we are following the same line of thought, then a user should, if possible, be protected against the packing/boxing of doubles.
 
 However, this seems to me to be completely impossible. So, a solution should, if possible take the same route for `mock()` arguments, `mock()` return values and expected values. The current "user is responsible for boxing/unboxing" strategy is, in a way, consistent in this respect.
 
 Again, a primary goal should be to protect the user from serious problems when forgetting this.
 
-An approach
------------
+## An approach
 
 From the user perspective it would seem natural that __Cgreen__ would be able to return double values from `mock()` and to handle any problems with storing values and verifying their types under the hood.
 
