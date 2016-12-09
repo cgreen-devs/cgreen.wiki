@@ -17,10 +17,10 @@ questions we need to answer gets clearer.
 ## The problem(s)
 
 There are a number of parts to this problem
-1. fitting `double`s into the same value as `intptr_t`, currently done with `box/unbox_double()`
-2. returning the correct type from `mock()`, currently handled by returning whatever the user said
-3. signaling types of parameters to `mock()` so that explicit or implicit boxing can be done if required
-4. type checking the parameters to `will_return()` wrt. the parameter so that the user get fair warnings and errors instead of `segmentation violation` when a non-double value is unboxed (which is the case now)
+ 1. fitting `double`s into the same value as `intptr_t`, currently done with `box/unbox_double()`
+ 2. returning the correct type from `mock()`, currently handled by returning whatever the user said
+ 3. signaling types of parameters to `mock()` so that explicit or implicit boxing can be done if required
+ 4. type checking the parameters to `will_return()` wrt. the parameter so that the user get fair warnings and errors instead of `segmentation violation` when a non-double value is unboxed (which is the case now)
 
 ### 1. Fitting `double`s
 
@@ -64,11 +64,31 @@ Cgreen core code/macros.
 
 ### 3. `double` arguments to mocks
 
-In addition there is a problem with `mock()` in the respect that arguments are also assumed to fit into `intptr_t`. This creates an additional problem when passing `double` as an argument. If we are following the same line of thought, then a user should, if possible, be protected against the packing/boxing of doubles.
+In addition there is a problem with `mock()` in the respect that arguments
+are also assumed to fit into `intptr_t`. This creates an additional problem
+when passing `double` as an argument. If we are following the same line of
+thought, then a user should, if possible, be protected against the packing/boxing
+of doubles.
 
-However, this seems to me to be completely impossible. So, a solution should, if possible take the same route for `mock()` arguments, `mock()` return values and expected values. The current "user is responsible for boxing/unboxing" strategy is, in a way, consistent in this respect.
+However, this seems to me to be completely impossible. So, a solution should,
+if possible take the same route for `mock()` arguments, `mock()` return values
+and expected values. The current "user is responsible for boxing/unboxing"
+strategy is, in a way, consistent in this respect.
+
+### 4. User protection
 
 Again, a primary goal should be to protect the user from serious problems when forgetting this.
+
+Since __Cgreen__ internally is quite "type ignorant" (everything fits into an `intptr_t`,
+remember) there is no way for any of _Cgreen_´s internal functions to do anything different
+depending of the _actual_ type of a value that should be compared, matched or returned.
+
+This also means that there is no way to do "type checking" of the provided constraint match
+and a parameter that has been `mock()`ed.
+
+Also, as pointed out by @awilke in [his comment](https://github.com/cgreen-devs/cgreen/issues/96#issuecomment-265825278),
+__Cgreen__ can't copy the return value if it is a boxed value, since it does not know that.
+This results in problems with `always_return()` of `double`s.
 
 ## An approach
 
