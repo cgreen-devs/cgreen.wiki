@@ -16,6 +16,14 @@ questions we need to answer gets clearer.
 
 ## The problem(s)
 
+There are a number of parts to this problem
+1. fitting `double`s into the same value as `intptr_t`, currently done with `box/unbox_double()`
+2. returning the correct type from `mock()`, currently handled by returning whatever the user said
+3. signaling types of parameters to `mock()` so that explicit or implicit boxing can be done if required
+4. type checking the parameters to `will_return()` wrt. the parameter so that the user get fair warnings and errors instead of `segmentation violation` when a non-double value is unboxed (which is the case now)
+
+### 1. Fitting `double`s
+
 The core problem is that Cgreen's internal mechanisms need to cater for
 all possible (allowed) types of values. Initially only `int` and
 `pointer` (`string` is also a pointer) was supported and by using the largest integer
@@ -33,7 +41,7 @@ space harboring the double, and since the space could be identified by
 the pointer to it, that pointer would fit into the same space as other
 expected values or return values.
 
-### Mocks returning `double`
+### 2. Mocks returning `double`
 
 So a function that should return a `double` could then be mocked using
 
@@ -54,7 +62,7 @@ caused the problem. And after debugging it is still not easy to deduce
 what to do about the illegal pointer causing the problem in the midst of
 Cgreen core code/macros.
 
-### `Double` arguments to mocks
+### 3. `double` arguments to mocks
 
 In addition there is a problem with `mock()` in the respect that arguments are also assumed to fit into `intptr_t`. This creates an additional problem when passing `double` as an argument. If we are following the same line of thought, then a user should, if possible, be protected against the packing/boxing of doubles.
 
