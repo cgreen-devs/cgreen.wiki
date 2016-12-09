@@ -20,7 +20,10 @@ There are a number of parts to this problem
  1. fitting `double`s into the same value as `intptr_t`, currently done with `box/unbox_double()`
  2. returning the correct type from `mock()`, currently handled by returning whatever the user said
  3. signaling types of parameters to `mock()` so that explicit or implicit boxing can be done if required
- 4. type checking the parameters to `will_return()` wrt. the parameter so that the user get fair warnings and errors instead of `segmentation violation` when a non-double value is unboxed (which is the case now)
+ 4. type checking the value to `will_return()` wrt. the return type of the `mock()`
+ 5. ditto for parameters to `mock()` 
+
+Solving 4 and 5 would give the user fair warnings and errors instead of `segmentation violation` when a non-double value is unboxed (which is the case now).
 
 ### 1. Fitting `double`s
 
@@ -60,7 +63,7 @@ to distinguish a pointer (to the boxed double) from an integer value.
 give a useful warning/error so the user is mostly in the dark about what
 caused the problem. And after debugging it is still not easy to deduce
 what to do about the illegal pointer causing the problem in the midst of
-Cgreen core code/macros.
+__Cgreen__ core code/macros.
 
 ### 3. `double` arguments to mocks
 
@@ -75,7 +78,7 @@ if possible take the same route for `mock()` arguments, `mock()` return values
 and expected values. The current "user is responsible for boxing/unboxing"
 strategy is, in a way, consistent in this respect.
 
-### 4. User protection
+### 4. & 5. User protection
 
 Again, a primary goal should be to protect the user from serious problems when forgetting this.
 
@@ -87,8 +90,8 @@ This also means that there is no way to do "type checking" of the provided const
 and a parameter that has been `mock()`ed.
 
 Also, as pointed out by @awilke in [his comment](https://github.com/cgreen-devs/cgreen/issues/96#issuecomment-265825278),
-__Cgreen__ can't copy the return value if it is a boxed value, since it does not know that.
-This results in problems with `always_return()` of `double`s.
+__Cgreen__ can't copy the return value, which is required, if it is a boxed value, since it does
+not know that it is. This results e.g. in problems with `always_return()` of `double`s.
 
 ## An approach
 
@@ -104,9 +107,24 @@ and
 
     will_return_double()
 
-would, in my mind, be a reasonable exception to the clean, single syntax that __Cgreen__ have. (And we already have `assert_that_double()`).
+would, in my mind, be a reasonable exception to the clean, single syntax that
+__Cgreen__ have. (And we already have `assert_that_double()`).
 
-An advantage this has over the explicit "user boxing/unboxing" is that it could possibly also package a "type check" with reasonable cost in complexity. This would be valuable if we could trap the mistake discussed above, in this case using `mock_double()` with `will_return()` instead of `will_return_double()` and vice versa.
+An advantage this has over the explicit "user boxing/unboxing" of return values
+is that it could possibly also package a "type check" with reasonable cost in
+complexity. This would be valuable if we could trap the mistake discussed above,
+in this case using `mock_double()` with `will_return()` instead of `will_return_double()`
+and vice versa.
+
+This would address problems 1 and 4.
+
+If we stay with "user is responsible for boxing of parameters to mock()" there
+is actually a way to handle "type checking". Since "box_double()" is explicitly
+stripped from the arguments to `mock()` to get the actual parameter name (that is
+required in the constraints) __Cgreen__ actually could know which are supposed to be
+of type double.
+
+This would address problems 3 and 5.
 
 ## Implementation discussion
 
