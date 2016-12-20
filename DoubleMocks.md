@@ -182,6 +182,12 @@ Cgreen's elegant "single syntax" principle. So the suggestion above, to only int
 
 My C++ is very rusty, and I have not done such intricate things in C++, but I believe it would be possible to use some overloading or proxy magic based on the return type. Don't know if that is feasible with the `mock()` variadic parameter list, though. I suspect this is what @matthargett mentioned in [his comment](https://github.com/cgreen-devs/cgreen/issues/96#issuecomment-261634074).
 
+Furthermore the stripping of `box_double()` from the actual argument list (in text form) that is currently done to
+create a list of names would need to return a list of parameter information structs holding the name *and* if the
+user supplied `box_double()`, implying that that argument should be handled as a double, or not.
+
+This information would then need to be inspected when matching `expect`-constraints to be able to do the type checking.
+
 ## Alternatives and various comments and thoughts
 
 ### What is required to solve it
