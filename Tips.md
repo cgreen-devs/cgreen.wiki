@@ -1,5 +1,3 @@
-# Tips
-
 ## Makefiles
 
 Here's a macro that minimizes typing when defining yet another unittest with Cgreen and its runner:
